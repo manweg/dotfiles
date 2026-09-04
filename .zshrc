@@ -161,6 +161,16 @@ eval "$(zoxide init zsh)"  # or bash/fish
 # Set JAVA_HOME
 export JAVA_HOME=/opt/homebrew/opt/openjdk@21
 
+function y() {
+	local tmp="$(mktemp -t "yazi-cwd.XXXXXX")" cwd
+	yazi "$@" --cwd-file="$tmp"
+	if cwd="$(command cat -- "$tmp")" && [ -n "$cwd" ] && [ "$cwd" != "$PWD" ]; then
+		builtin cd -- "$cwd"
+	fi
+	rm -f -- "$tmp"
+	}
+
 # Load Angular CLI autocompletion.
 source <(ng completion script)
 export PATH="/opt/homebrew/opt/libpq/bin:$PATH"
+export PATH="/opt/homebrew/bin:$PATH"
