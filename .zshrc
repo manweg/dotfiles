@@ -5,11 +5,21 @@ if [[ -r "${XDG_CACHE_HOME:-$HOME/.cache}/p10k-instant-prompt-${(%):-%n}.zsh" ]]
   source "${XDG_CACHE_HOME:-$HOME/.cache}/p10k-instant-prompt-${(%):-%n}.zsh"
 fi
 
+# --- PATH (gebuendelt statt verteilt) ---
+export PATH="/opt/homebrew/bin:$PATH"
+export PATH="${KREW_ROOT:-$HOME/.krew}/bin:$PATH"
+export PATH="/opt/homebrew/opt/openjdk@21/bin:$PATH"
+export PATH="/opt/homebrew/opt/libpq/bin:$PATH"
+export JAVA_HOME=/opt/homebrew/opt/openjdk@21
+
 # If you come from bash you might have to change your $PATH.
 # export PATH=$HOME/bin:/usr/local/bin:$PATH
 
 # Path to your oh-my-zsh installation.
 export ZSH="$HOME/.oh-my-zsh"
+
+# Deaktiviert den compaudit-Sicherheitscheck bei jedem Start (Einzelbenutzer-Mac, unnoetig)
+ZSH_DISABLE_COMPFIX="true"
 
 # Set name of the theme to load --- if set to "random", it will
 # load a random theme each time oh-my-zsh is loaded, in which case,
@@ -81,7 +91,9 @@ ZSH_THEME="powerlevel10k/powerlevel10k"
 # Custom plugins may be added to $ZSH_CUSTOM/plugins/
 # Example format: plugins=(rails git textmate ruby lighthouse)
 # Add wisely, as too many plugins slow down shell startup.
-plugins=(git zsh-autosuggestions zsh-syntax-highlighting fzf vi-mode)
+# fzf entfernt: wird weiter unten manuell ueber die gecachte Completion-Datei geladen,
+# doppelte Initialisierung sonst (siehe zprof-Analyse)
+plugins=(git zsh-autosuggestions zsh-syntax-highlighting vi-mode)
 
 source $ZSH/oh-my-zsh.sh
 
@@ -123,6 +135,14 @@ alias kw='watch kubectl get pods'
 alias kex='kubectl exec -it'
 alias kns='kubectl config set-context --current --namespace'
 alias kd='kubectl describe'
+
+# eza (moderner ls-Ersatz)
+alias ls='eza --icons'
+alias ll='eza -la --icons'
+alias lt='eza --tree --icons --level=2'
+
+# bat (moderner cat-Ersatz mit Syntax-Highlighting)
+alias cat='bat --paging=never'
 #alias ls='colorls'
 # alias nvim='nvim -c "lua require(\"telescope.builtin\").oldfiles()"'
 
@@ -130,26 +150,26 @@ alias kd='kubectl describe'
 alias gitf='cd "$(find ~/GitWork -maxdepth 1 -type d | fzf)"'
 alias gitpf='cd "$(find ~/GitPrivate -maxdepth 1 -type d | fzf)"'
 
-# kubectl autocomplition
-[[ $commands[kubectl] ]] && source <(kubectl completion zsh)
+# kubectl autocompletion (gecacht statt bei jedem Start neu generiert,
+# einmalig erzeugt via: kubectl completion zsh > ~/.zsh/completions/_kubectl)
+fpath=(~/.zsh/completions $fpath)
+source ~/.zsh/completions/_kubectl
 complete -o default -F __start_kubectl k
-
-# Krew Path
-export PATH="${KREW_ROOT:-$HOME/.krew}/bin:$PATH"
 
 # To customize prompt, run `p10k configure` or edit ~/.p10k.zsh.
 [[ ! -f ~/.p10k.zsh ]] || source ~/.p10k.zsh
-export PATH="/opt/homebrew/opt/openjdk@21/bin:$PATH"
 
-# Set up fzf key bindings and fuzzy completion
-source <(fzf --zsh)
+# Set up fzf key bindings and fuzzy completion (gecacht, siehe Setup-Hinweis oben)
+source ~/.zsh/completions/fzf.zsh
 
 # fzf History mit zsh-vi-mode im Insert-Modus
+# Hinweis: fzf.zsh bindet Ctrl-R eigentlich schon selbst, diese Zeilen sind ein
+# expliziter Failsafe fuer den vi-mode Insert-Modus, falls das Plugin die
+# Standard-Bindings ueberschreibt.
 bindkey -M viins '^R' fzf-history-widget
 bindkey -M vicmd '^R' fzf-history-widget
 
 # NVIM standard editor for git and shell
-git config --global core.editor "nvim"
 export EDITOR="nvim"
 export VISUAL="nvim"
 export MANPAGER="nvim +Man!"
@@ -157,9 +177,6 @@ export MANPAGER="nvim +Man!"
 typeset -g POWERLEVEL9K_INSTANT_PROMPT=quiet
 
 eval "$(zoxide init zsh)"  # or bash/fish
-
-# Set JAVA_HOME
-export JAVA_HOME=/opt/homebrew/opt/openjdk@21
 
 function y() {
 	local tmp="$(mktemp -t "yazi-cwd.XXXXXX")" cwd
@@ -170,7 +187,8 @@ function y() {
 	rm -f -- "$tmp"
 	}
 
-# Load Angular CLI autocompletion.
-source <(ng completion script)
-export PATH="/opt/homebrew/opt/libpq/bin:$PATH"
-export PATH="/opt/homebrew/bin:$PATH"
+# Load Angular CLI autocompletion (gecacht, siehe Setup-Hinweis oben)
+source ~/.zsh/completions/ng.zsh
+
+# Systeminfo beim Terminal-Start
+# fastfetch
