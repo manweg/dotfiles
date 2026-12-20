@@ -137,7 +137,7 @@ alias kns='kubectl config set-context --current --namespace'
 alias kd='kubectl describe'
 
 # eza (moderner ls-Ersatz)
-alias ls='eza --icons'
+alias ls='eza --icons=auto'
 alias ll='eza -la --icons'
 alias lt='eza --tree --icons --level=2'
 
